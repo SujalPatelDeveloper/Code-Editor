@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinity Editor | Premium Code Experience</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="logo">
+                <i class="fas fa-atom"></i>
+                <span>Infinity<span>Editor</span></span>
+            </div>
+            <div class="current-file">
+                <i class="fab fa-js-square"></i>
+                <span id="active-filename">main.js</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary"><i class="fas fa-play"></i> Run</button>
+                <button class="btn btn-secondary"><i class="fas fa-save"></i> Save</button>
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=User&background=007acc&color=fff" alt="Profile">
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-icons">
+                    <div class="icon-group active"><i class="fas fa-copy"></i></div>
+                    <div class="icon-group"><i class="fas fa-search"></i></div>
+                    <div class="icon-group"><i class="fas fa-code-branch"></i></div>
+                    <div class="icon-group"><i class="fas fa-th-large"></i></div>
+                    <div class="icon-group bottom"><i class="fas fa-cog"></i></div>
+                </div>
+                <div class="sidebar-panel">
+                    <div class="panel-header">EXPLORER</div>
+                    <div class="file-tree">
+                        <div class="tree-item folder open">
+                            <i class="fas fa-chevron-down"></i>
+                            <span class="folder-name">SRC</span>
+                        </div>
+                        <div class="tree-item file active">
+                            <i class="fab fa-js-square" style="color: #f7df1e;"></i>
+                            <span>main.js</span>
+                        </div>
+                        <div class="tree-item file">
+                            <i class="fab fa-css3-alt" style="color: #264de4;"></i>
+                            <span>style.css</span>
+                        </div>
+                        <div class="tree-item file">
+                            <i class="fab fa-html5" style="color: #e34c26;"></i>
+                            <span>index.html</span>
+                        </div>
+                        <div class="tree-item folder">
+                            <i class="fas fa-chevron-right"></i>
+                            <span class="folder-name">ASSETS</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Editor Section -->
+            <section class="editor-section">
+                <div class="tabs-bar">
+                    <div class="tab active">
+                        <i class="fab fa-js-square"></i>
+                        <span>main.js</span>
+                        <i class="fas fa-times close-tab"></i>
+                    </div>
+                    <div class="tab">
+                        <i class="fab fa-css3-alt"></i>
+                        <span>style.css</span>
+                        <i class="fas fa-times close-tab"></i>
+                    </div>
+                </div>
+                <div id="monaco-editor-container"></div>
+            </section>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <div class="status-left">
+                <div class="status-item main-branch">
+                    <i class="fas fa-code-branch"></i>
+                    <span>main*</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-sync-alt"></i>
+                </div>
+            </div>
+            <div class="status-right">
+                <div class="status-item">Line 1, Column 1</div>
+                <div class="status-item">Spaces: 4</div>
+                <div class="status-item">UTF-8</div>
+                <div class="status-item language">JavaScript</div>
+                <div class="status-item notification">
+                    <i class="far fa-bell"></i>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Monaco Loader -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
