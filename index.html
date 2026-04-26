@@ -23,7 +23,8 @@
                 <span id="active-filename">main.js</span>
             </div>
             <div class="header-actions">
-                <button class="btn btn-primary"><i class="fas fa-play"></i> Run</button>
+                <button class="btn btn-primary" id="run-btn"><i class="fas fa-play"></i> Run</button>
+                <button class="btn btn-secondary" id="preview-btn"><i class="fas fa-external-link-alt"></i> Preview</button>
                 <button class="btn btn-secondary"><i class="fas fa-save"></i> Save</button>
                 <div class="user-profile">
                     <img src="https://ui-avatars.com/api/?name=User&background=007acc&color=fff" alt="Profile">
@@ -42,47 +43,44 @@
                     <div class="icon-group bottom"><i class="fas fa-cog"></i></div>
                 </div>
                 <div class="sidebar-panel">
-                    <div class="panel-header">EXPLORER</div>
-                    <div class="file-tree">
+                    <div class="panel-header">
+                        <span>EXPLORER</span>
+                        <div class="panel-actions">
+                            <button id="new-file-btn" title="New File"><i class="fas fa-plus"></i></button>
+                            <button id="new-folder-btn" title="New Folder"><i class="fas fa-folder-plus"></i></button>
+                        </div>
+                    </div>
+                    <div class="file-tree" id="file-tree">
                         <div class="tree-item folder open">
                             <i class="fas fa-chevron-down"></i>
                             <span class="folder-name">SRC</span>
                         </div>
-                        <div class="tree-item file active">
-                            <i class="fab fa-js-square" style="color: #f7df1e;"></i>
-                            <span>main.js</span>
-                        </div>
-                        <div class="tree-item file">
-                            <i class="fab fa-css3-alt" style="color: #264de4;"></i>
-                            <span>style.css</span>
-                        </div>
-                        <div class="tree-item file">
-                            <i class="fab fa-html5" style="color: #e34c26;"></i>
-                            <span>index.html</span>
-                        </div>
-                        <div class="tree-item folder">
-                            <i class="fas fa-chevron-right"></i>
-                            <span class="folder-name">ASSETS</span>
-                        </div>
+                        <!-- File items will be dynamic -->
                     </div>
                 </div>
             </aside>
 
             <!-- Editor Section -->
             <section class="editor-section">
-                <div class="tabs-bar">
-                    <div class="tab active">
-                        <i class="fab fa-js-square"></i>
-                        <span>main.js</span>
-                        <i class="fas fa-times close-tab"></i>
-                    </div>
-                    <div class="tab">
-                        <i class="fab fa-css3-alt"></i>
-                        <span>style.css</span>
-                        <i class="fas fa-times close-tab"></i>
-                    </div>
+                <div class="tabs-bar" id="tabs-bar">
+                    <!-- Tabs will be generated dynamically -->
                 </div>
                 <div id="monaco-editor-container"></div>
+                
+                <!-- Terminal / Console Area -->
+                <div class="terminal-container" id="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">
+                            <i class="fas fa-terminal"></i>
+                            <span>CONSOLE</span>
+                        </div>
+                        <div class="terminal-actions">
+                            <button id="clear-console" title="Clear Console"><i class="fas fa-ban"></i></button>
+                            <button id="close-terminal" title="Close Console"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div id="console-output" class="console-output"></div>
+                </div>
             </section>
         </div>
 
@@ -101,7 +99,7 @@
                 <div class="status-item">Line 1, Column 1</div>
                 <div class="status-item">Spaces: 4</div>
                 <div class="status-item">UTF-8</div>
-                <div class="status-item language">JavaScript</div>
+                <div class="status-item language" id="status-language">JavaScript</div>
                 <div class="status-item notification">
                     <i class="far fa-bell"></i>
                 </div>
@@ -111,6 +109,7 @@
 
     <!-- Monaco Loader -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emmet-monaco-es/dist/emmet-monaco.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
