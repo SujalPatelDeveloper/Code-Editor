@@ -23,12 +23,18 @@
                 <span id="active-filename">main.js</span>
             </div>
             <div class="header-actions">
-                <button class="btn btn-primary" id="run-btn"><i class="fas fa-play"></i> Run</button>
-                <button class="btn btn-secondary" id="preview-btn"><i class="fas fa-external-link-alt"></i> Preview</button>
-                <button class="btn btn-secondary"><i class="fas fa-save"></i> Save</button>
-                <div class="user-profile">
-                    <img src="https://ui-avatars.com/api/?name=User&background=007acc&color=fff" alt="Profile">
+                <div class="theme-switch-wrapper">
+                    <label class="theme-switch" for="checkbox">
+                        <input type="checkbox" id="checkbox" />
+                        <div class="slider round">
+                            <i class="fas fa-sun"></i>
+                            <i class="fas fa-moon"></i>
+                        </div>
+                    </label>
                 </div>
+                <button class="btn btn-primary" id="run-btn"><i class="fas fa-play"></i> Run</button>
+                <button class="btn btn-secondary" id="open-folder-btn"><i class="fas fa-folder-open"></i> Open Folder</button>
+                <button class="btn btn-secondary" id="save-btn"><i class="fas fa-save"></i> Save</button>
             </div>
         </header>
 
@@ -40,14 +46,16 @@
                     <div class="icon-group"><i class="fas fa-search"></i></div>
                     <div class="icon-group"><i class="fas fa-code-branch"></i></div>
                     <div class="icon-group"><i class="fas fa-th-large"></i></div>
-                    <div class="icon-group bottom"><i class="fas fa-cog"></i></div>
+                    <div class="icon-group bottom" id="sidebar-terminal-toggle" title="Toggle Panel"><i class="fas fa-terminal"></i></div>
+                    <div class="icon-group bottom" title="Settings"><i class="fas fa-cog"></i></div>
                 </div>
                 <div class="sidebar-panel">
                     <div class="panel-header">
                         <span>EXPLORER</span>
                         <div class="panel-actions">
-                            <button id="new-file-btn" title="New File"><i class="fas fa-plus"></i></button>
+                            <button id="new-file-btn" title="New File"><i class="fas fa-file-circle-plus"></i></button>
                             <button id="new-folder-btn" title="New Folder"><i class="fas fa-folder-plus"></i></button>
+                            <button id="collapse-all-btn" title="Collapse All"><i class="fas fa-compress-alt"></i></button>
                         </div>
                     </div>
                     <div class="file-tree" id="file-tree">
@@ -60,6 +68,8 @@
                 </div>
             </aside>
 
+            <div class="resizer-x" id="sidebar-resizer"></div>
+
             <!-- Editor Section -->
             <section class="editor-section">
                 <div class="tabs-bar" id="tabs-bar">
@@ -68,18 +78,28 @@
                 <div id="monaco-editor-container"></div>
                 
                 <!-- Terminal / Console Area -->
-                <div class="terminal-container" id="terminal-container">
+                <div class="terminal-container collapsed" id="terminal-container">
+                    <div class="resizer-y" id="terminal-resizer"></div>
                     <div class="terminal-header">
-                        <div class="terminal-title">
-                            <i class="fas fa-terminal"></i>
-                            <span>CONSOLE</span>
+                        <div class="terminal-tabs">
+                            <div class="terminal-tab" data-target="problems-panel">PROBLEMS</div>
+                            <div class="terminal-tab" data-target="output-panel">OUTPUT</div>
+                            <div class="terminal-tab" data-target="debug-panel">DEBUG CONSOLE</div>
+                            <div class="terminal-tab active" data-target="terminal-panel">TERMINAL</div>
                         </div>
                         <div class="terminal-actions">
                             <button id="clear-console" title="Clear Console"><i class="fas fa-ban"></i></button>
                             <button id="close-terminal" title="Close Console"><i class="fas fa-times"></i></button>
                         </div>
                     </div>
-                    <div id="console-output" class="console-output"></div>
+                    <div class="terminal-body">
+                        <div id="problems-panel" class="panel-content"></div>
+                        <div id="output-panel" class="panel-content"></div>
+                        <div id="debug-panel" class="panel-content"></div>
+                        <div id="terminal-panel" class="panel-content active">
+                            <div id="console-output" class="console-output"></div>
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>
@@ -105,6 +125,19 @@
                 </div>
             </div>
         </footer>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu">
+        <div class="context-menu-item" id="ctx-new-file"><i class="fas fa-file-plus"></i> New File</div>
+        <div class="context-menu-item" id="ctx-new-folder"><i class="fas fa-folder-plus"></i> New Folder</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" id="ctx-rename"><i class="fas fa-edit"></i> Rename</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" id="ctx-copy"><i class="fas fa-copy"></i> Copy</div>
+        <div class="context-menu-item" id="ctx-paste"><i class="fas fa-paste"></i> Paste</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" id="ctx-delete" style="color: #f85149;"><i class="fas fa-trash"></i> Delete</div>
     </div>
 
     <!-- Monaco Loader -->

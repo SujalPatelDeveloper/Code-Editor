@@ -4,563 +4,535 @@ require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-edi
 let editor;
 
 require(['vs/editor/editor.main'], function () {
-    // Initialize the editor
     editor = monaco.editor.create(document.getElementById('monaco-editor-container'), {
-        value: [
-            'function initializeApp() {',
-            '    const message = "Welcome to Infinity Editor!";',
-            '    console.log(message);',
-            '',
-            '    // Features included:',
-            '    // 1. Full IntelliSense',
-            '    // 2. Syntax Highlighting',
-            '    // 3. Multi-language Support',
-            '    // 4. Premium UI Design',
-            '}',
-            '',
-            'initializeApp();'
-        ].join('\n'),
+        value: 'function initializeApp() {\n    console.log("Welcome to Infinity Editor!");\n}\ninitializeApp();',
         language: 'javascript',
-        theme: 'vs-dark',
+        theme: localStorage.getItem('editor-theme') === 'light' ? 'vs' : 'vs-dark',
         automaticLayout: true,
         fontSize: 14,
         fontFamily: "'JetBrains Mono', monospace",
-        minimap: {
-            enabled: true,
-            scale: 0.75,
-            side: 'right'
-        },
-        scrollbar: {
-            vertical: 'visible',
-            horizontal: 'visible',
-            useShadows: false,
-            verticalScrollbarSize: 10,
-            horizontalScrollbarSize: 10
-        },
+        minimap: { enabled: true, scale: 0.75 },
+        scrollbar: { vertical: 'visible', horizontal: 'visible', verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
         lineNumbers: 'on',
         roundedSelection: true,
         scrollBeyondLastLine: false,
-        readOnly: false,
-        cursorStyle: 'line',
-        cursorBlinking: 'smooth',
         smoothScrolling: true,
-        padding: {
-            top: 20
-        },
-        snippetSuggestions: 'top',
-        suggestSelection: 'first',
-        wordBasedSuggestions: 'all',
-        suggest: {
-            showSnippets: true,
-            showWords: true
-        }
+        padding: { top: 20 },
+        suggest: { showSnippets: true, showWords: true }
     });
 
-    // Update status bar on cursor change
-    editor.onDidChangeCursorPosition((e) => {
+    editor.onDidChangeCursorPosition(() => {
         const position = editor.getPosition();
         const statusItem = document.querySelector('.status-right .status-item:first-child');
-        if (statusItem) {
-            statusItem.textContent = `Line ${position.lineNumber}, Column ${position.column}`;
-        }
+        if (statusItem) statusItem.textContent = `Line ${position.lineNumber}, Column ${position.column}`;
     });
 
-    console.log('Monaco Editor initialized successfully.');
-
-    // Initialize Emmet 2.0
     if (typeof emmetMonaco !== 'undefined') {
         emmetMonaco.emmetHTML(monaco, ['html']);
         emmetMonaco.emmetCSS(monaco, ['css']);
         emmetMonaco.emmetJSX(monaco, ['javascript']);
-        console.log('Emmet 2.0 initialized for HTML, CSS, and JS.');
     }
 
-    // Add VS Code-like Shortcuts
-    // Save Shortcut (Ctrl+S)
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () {
-        logToConsole('success', 'File saved locally!');
-        // In a real app, you would send this to a backend
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+        if (window.saveCurrentFile) window.saveCurrentFile();
     });
 
-    // Run Shortcut (Ctrl+Enter or Cmd+Enter)
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () {
-        const runBtn = document.getElementById('run-btn');
-        if (runBtn) runBtn.click();
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+        const btn = document.getElementById('run-btn');
+        if (btn) btn.click();
     });
 
-    // Format Shortcut (Shift+Alt+F)
-    editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, function () {
+    editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, () => {
         editor.getAction('editor.action.formatDocument').run();
     });
 });
 
-// Console Interception Logic
+// Console Logic
 const consoleOutput = document.getElementById('console-output');
 const originalLog = console.log;
 const originalError = console.error;
-const originalWarn = console.warn;
-const originalInfo = console.info;
 
 function logToConsole(type, ...args) {
     const line = document.createElement('div');
     line.className = `console-line ${type}`;
-    
-    const timestamp = document.createElement('span');
-    timestamp.className = 'timestamp';
-    timestamp.textContent = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    
     const content = document.createElement('span');
-    content.textContent = args.map(arg => 
-        typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
-    ).join(' ');
-    
-    line.appendChild(timestamp);
+    content.textContent = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)).join(' ');
     line.appendChild(content);
     consoleOutput.appendChild(line);
     consoleOutput.scrollTop = consoleOutput.scrollHeight;
-    
-    // Also log to original console
     if (type === 'log') originalLog.apply(console, args);
     else if (type === 'error') originalError.apply(console, args);
-    else if (type === 'warn') originalWarn.apply(console, args);
-    else if (type === 'info' || type === 'success') originalInfo.apply(console, args);
 }
 
-// Override global console
 window.console.log = (...args) => logToConsole('log', ...args);
 window.console.error = (...args) => logToConsole('error', ...args);
-window.console.warn = (...args) => logToConsole('warn', ...args);
-window.console.info = (...args) => logToConsole('info', ...args);
 
-// File State Management
-const files = {
-    'main.js': {
-        content: [
-            'function initializeApp() {',
-            '    const message = "Welcome to Infinity Editor!";',
-            '    console.log(message);',
-            '',
-            '    // Features included:',
-            '    // 1. Full IntelliSense',
-            '    // 2. Syntax Highlighting',
-            '    // 3. Multi-language Support',
-            '    // 4. Premium UI Design',
-            '}',
-            '',
-            'initializeApp();'
-        ].join('\n'),
-        language: 'javascript'
+// State
+let fileSystem = [
+    {
+        id: '1', name: 'src', type: 'folder', isOpen: true,
+        children: [{ id: '2', name: 'main.js', type: 'file', content: 'console.log("Hello World");', language: 'javascript' }]
     },
-    'style.css': {
-        content: [
-            '/* Infinity Editor Styles */',
-            'body {',
-            '    margin: 0;',
-            '    padding: 0;',
-            '    background: #0d1117;',
-            '    color: white;',
-            '}'
-        ].join('\n'),
-        language: 'css'
-    },
-    'index.html': {
-        content: [
-            '<!DOCTYPE html>',
-            '<html>',
-            '<head>',
-            '    <title>Output</title>',
-            '</head>',
-            '<body>',
-            '    <h1>Hello World</h1>',
-            '</body>',
-            '</html>'
-        ].join('\n'),
-        language: 'html'
+    { id: '3', name: 'index.html', type: 'file', content: '<!DOCTYPE html><html><body><h1>Hello</h1></body></html>', language: 'html' },
+    { id: '4', name: 'style.css', type: 'file', content: 'body { color: white; }', language: 'css' }
+];
+
+let activeFileId = '2';
+let openFileIds = ['2', '3', '4'];
+let draggedItemId = null;
+let clipboard = null;
+let contextTargetId = null;
+let previewWindow = null;
+
+// Helpers
+function findNodeById(id, nodes = fileSystem) {
+    for (const node of nodes) {
+        if (node.id === id) return node;
+        if (node.children) {
+            const found = findNodeById(id, node.children);
+            if (found) return found;
+        }
     }
-};
+    return null;
+}
 
-let activeFile = 'main.js';
-let openFiles = ['main.js', 'style.css'];
+function findParentNode(id, nodes = fileSystem, parent = null) {
+    for (const node of nodes) {
+        if (node.id === id) return parent;
+        if (node.children) {
+            const found = findParentNode(id, node.children, node);
+            if (found) return found;
+        }
+    }
+    return null;
+}
 
-// UI Interactivity
+function getUniqueId() { return Math.random().toString(36).substr(2, 9); }
+
+function getLanguageByExtension(filename) {
+    const ext = filename.split('.').pop().toLowerCase();
+    const map = { 'js': 'javascript', 'ts': 'typescript', 'html': 'html', 'css': 'css', 'json': 'json', 'md': 'markdown', 'py': 'python' };
+    return map[ext] || 'plaintext';
+}
+
+function getIconByExtension(filename, isFolder, isOpen) {
+    if (isFolder) return isOpen ? 'fas fa-folder-open' : 'fas fa-folder';
+    const ext = filename.split('.').pop().toLowerCase();
+    const map = {
+        'js': { class: 'fab fa-js-square', color: '#f7df1e' },
+        'html': { class: 'fab fa-html5', color: '#e34c26' },
+        'css': { class: 'fab fa-css3-alt', color: '#264de4' },
+        'default': { class: 'fas fa-file', color: '#8b949e' }
+    };
+    return map[ext] || map['default'];
+}
+
+// UI Setup
 document.addEventListener('DOMContentLoaded', () => {
-    const runBtn = document.getElementById('run-btn');
-    const previewBtn = document.getElementById('preview-btn');
-    const terminalContainer = document.getElementById('terminal-container');
-    const terminalHeader = document.querySelector('.terminal-header');
-    const clearBtn = document.getElementById('clear-console');
-    const closeBtn = document.getElementById('close-terminal');
-    const tabsBar = document.getElementById('tabs-bar');
     const fileTree = document.getElementById('file-tree');
-    const newFileBtn = document.getElementById('new-file-btn');
-    const newFolderBtn = document.getElementById('new-folder-btn');
+    const tabsBar = document.getElementById('tabs-bar');
+    const contextMenu = document.getElementById('context-menu');
 
-    let previewWindow = null;
-    let folders = ['SRC', 'ASSETS'];
+    // Initial load
+    setTimeout(() => {
+        renderExplorer();
+        renderTabs();
+        switchFile(activeFileId);
+    }, 500);
 
-    // Initial render
-    renderExplorer();
-    renderTabs();
-
-    // Render Explorer Function
     function renderExplorer() {
         fileTree.innerHTML = '';
+        function renderNodes(nodes, container) {
+            nodes.sort((a, b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'folder' ? -1 : 1);
+            nodes.forEach(node => {
+                const item = document.createElement('div');
+                item.className = `tree-item ${node.type} ${node.id === activeFileId ? 'active' : ''} ${node.isOpen ? 'open' : ''}`;
+                const icon = getIconByExtension(node.name, node.type === 'folder', node.isOpen);
+                item.innerHTML = `
+                    <i class="fas fa-chevron-right chevron"></i>
+                    <i class="${icon.class}" style="color: ${icon.color || 'inherit'}"></i>
+                    <span>${node.name}</span>
+                    <i class="fas fa-times delete-file"></i>
+                `;
+                item.draggable = true;
+                
+                item.addEventListener('dragstart', (e) => { draggedItemId = node.id; e.dataTransfer.setData('text', node.id); item.style.opacity = '0.5'; });
+                item.addEventListener('dragend', () => item.style.opacity = '1');
+                item.addEventListener('dragover', (e) => { e.preventDefault(); if (node.type === 'folder') item.classList.add('drag-over'); });
+                item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+                item.addEventListener('drop', (e) => {
+                    e.preventDefault(); item.classList.remove('drag-over');
+                    const targetId = node.type === 'folder' ? node.id : findParentNode(node.id)?.id || null;
+                    if (draggedItemId && draggedItemId !== targetId) moveNode(draggedItemId, targetId);
+                });
 
-        // Render Folders
-        folders.forEach(folderName => {
-            const folderItem = document.createElement('div');
-            folderItem.className = 'tree-item folder open';
-            folderItem.innerHTML = `
-                <i class="fas fa-chevron-down"></i>
-                <span class="folder-name">${folderName}</span>
-                <i class="fas fa-trash delete-file" title="Delete Folder" style="margin-left: auto;"></i>
-            `;
-            
-            folderItem.querySelector('.delete-file').addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (confirm(`Delete folder ${folderName}?`)) {
-                    folders = folders.filter(f => f !== folderName);
-                    renderExplorer();
+                item.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('delete-file')) deleteNode(node.id);
+                    else if (node.type === 'folder') { node.isOpen = !node.isOpen; renderExplorer(); }
+                    else switchFile(node.id);
+                });
+                item.addEventListener('contextmenu', (e) => { e.preventDefault(); showContextMenu(e, node.id); });
+                container.appendChild(item);
+                if (node.type === 'folder' && node.isOpen) {
+                    const children = document.createElement('div');
+                    children.className = 'tree-children';
+                    renderNodes(node.children, children);
+                    container.appendChild(children);
                 }
             });
+        }
+        renderNodes(fileSystem, fileTree);
+    }
 
-            fileTree.appendChild(folderItem);
-        });
-
-        // Render Files
-        Object.keys(files).forEach(filename => {
-            const fileItem = document.createElement('div');
-            fileItem.className = `tree-item file ${filename === activeFile ? 'active' : ''}`;
-            
-            const iconClass = filename.endsWith('.js') ? 'fab fa-js-square' : 
-                             filename.endsWith('.css') ? 'fab fa-css3-alt' : 'fab fa-html5';
-            const iconColor = filename.endsWith('.js') ? '#f7df1e' : 
-                             filename.endsWith('.css') ? '#264de4' : '#e34c26';
-
-            fileItem.innerHTML = `
-                <i class="${iconClass}" style="color: ${iconColor};"></i>
-                <span>${filename}</span>
-                <i class="fas fa-trash delete-file" title="Delete File"></i>
-            `;
-
-            fileItem.addEventListener('click', (e) => {
-                if (e.target.classList.contains('delete-file')) {
-                    confirmDelete(filename);
-                } else {
-                    switchFile(filename);
-                }
+    function renderTabs() {
+        tabsBar.innerHTML = '';
+        openFileIds.forEach(id => {
+            const node = findNodeById(id);
+            if (!node) return;
+            const tab = document.createElement('div');
+            tab.className = `tab ${id === activeFileId ? 'active' : ''}`;
+            const icon = getIconByExtension(node.name, false);
+            tab.innerHTML = `<i class="${icon.class}" style="color: ${icon.color}"></i><span>${node.name}</span><i class="fas fa-times close-tab"></i>`;
+            tab.addEventListener('click', (e) => {
+                if (e.target.classList.contains('close-tab')) { e.stopPropagation(); closeFile(id); }
+                else switchFile(id);
             });
-
-            fileTree.appendChild(fileItem);
+            tabsBar.appendChild(tab);
         });
     }
 
-    // New File/Folder Creation
-    function showInput(type) {
-        const inputContainer = document.createElement('div');
-        inputContainer.className = 'file-input-container';
-        
-        const input = document.createElement('input');
-        input.className = 'file-name-input';
-        input.placeholder = type === 'file' ? 'new-file.js' : 'new-folder';
-        
-        inputContainer.appendChild(input);
-        fileTree.appendChild(inputContainer);
-        input.focus();
-
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                const name = input.value.trim();
-                if (name) {
-                    if (type === 'file') {
-                        if (!files[name]) {
-                            const ext = name.split('.').pop();
-                            files[name] = {
-                                content: '',
-                                language: ext === 'js' ? 'javascript' : ext === 'css' ? 'css' : 'html'
-                            };
-                            inputContainer.remove();
-                            renderExplorer();
-                            switchFile(name);
-                        } else {
-                            logToConsole('error', 'File already exists!');
-                        }
-                    } else {
-                        if (!folders.includes(name)) {
-                            folders.push(name);
-                            inputContainer.remove();
-                            renderExplorer();
-                        } else {
-                            logToConsole('error', 'Folder already exists!');
-                        }
-                    }
-                }
-            } else if (e.key === 'Escape') {
-                inputContainer.remove();
-            }
-        });
-
-        input.addEventListener('blur', () => {
-            setTimeout(() => {
-                if (inputContainer.parentNode) inputContainer.remove();
-            }, 100);
-        });
-    }
-
-    newFileBtn.addEventListener('click', () => showInput('file'));
-    newFolderBtn.addEventListener('click', () => showInput('folder'));
-
-    function confirmDelete(filename) {
-        if (confirm(`Are you sure you want to delete ${filename}?`)) {
-            // Remove from state
-            delete files[filename];
-            
-            // Remove from openFiles
-            openFiles = openFiles.filter(f => f !== filename);
-            
-            // Handle active file change
-            if (activeFile === filename) {
-                if (openFiles.length > 0) {
-                    switchFile(openFiles[openFiles.length - 1]);
-                } else {
-                    activeFile = null;
-                    document.getElementById('active-filename').textContent = 'No File';
-                    editor.setValue('');
-                }
-            }
-            
-            renderExplorer();
-            renderTabs();
-            logToConsole('warn', `${filename} deleted.`);
+    function switchFile(id) {
+        if (!id) return;
+        const node = findNodeById(id);
+        if (!node || node.type !== 'file') return;
+        if (activeFileId && editor) {
+            const oldNode = findNodeById(activeFileId);
+            if (oldNode) oldNode.content = editor.getValue();
+        }
+        activeFileId = id;
+        if (!openFileIds.includes(id)) openFileIds.push(id);
+        document.getElementById('active-filename').textContent = node.name;
+        renderTabs(); renderExplorer();
+        if (editor) {
+            editor.setValue(node.content);
+            monaco.editor.setModelLanguage(editor.getModel(), node.language);
         }
     }
 
-    // Run Code Function
-    function runCode() {
-        if (!activeFile) return;
-        const code = editor.getValue();
-        const filename = activeFile;
-        
-        terminalContainer.classList.remove('collapsed');
-        logToConsole('info', `Running ${filename}...`);
-        
-        if (filename.endsWith('.js')) {
+    function closeFile(id) {
+        openFileIds = openFileIds.filter(fid => fid !== id);
+        if (activeFileId === id) {
+            if (openFileIds.length > 0) switchFile(openFileIds[openFileIds.length - 1]);
+            else { activeFileId = null; document.getElementById('active-filename').textContent = 'No File'; renderTabs(); }
+        } else renderTabs();
+    }
+
+    // Core Operations
+    function createNewItem(type, parentId = null) {
+        const name = prompt(`Enter ${type} name:`, type === 'file' ? 'new-file.js' : 'new-folder');
+        if (!name) return;
+        const newItem = { id: getUniqueId(), name, type, isOpen: true };
+        if (type === 'file') { newItem.content = ''; newItem.language = getLanguageByExtension(name); }
+        else newItem.children = [];
+        if (parentId) { const p = findNodeById(parentId); if (p && p.type === 'folder') p.children.push(newItem); }
+        else fileSystem.push(newItem);
+        renderExplorer();
+        if (type === 'file') switchFile(newItem.id);
+    }
+
+    function deleteNode(id) {
+        const node = findNodeById(id);
+        if (!node || !confirm(`Delete ${node.name}?`)) return;
+        const parent = findParentNode(id);
+        if (parent) parent.children = parent.children.filter(n => n.id !== id);
+        else fileSystem = fileSystem.filter(n => n.id !== id);
+        openFileIds = openFileIds.filter(fid => fid !== id);
+        if (activeFileId === id) {
+            if (openFileIds.length > 0) switchFile(openFileIds[openFileIds.length - 1]);
+            else { activeFileId = null; editor.setValue(''); }
+        }
+        renderExplorer(); renderTabs();
+    }
+
+    function renameNode(id) {
+        const node = findNodeById(id);
+        if (!node) return;
+        const newName = prompt(`Rename ${node.name} to:`, node.name);
+        if (newName && newName !== node.name) {
+            node.name = newName;
+            if (node.type === 'file') node.language = getLanguageByExtension(newName);
+            renderExplorer(); renderTabs();
+            if (id === activeFileId) document.getElementById('active-filename').textContent = newName;
+        }
+    }
+
+    function moveNode(id, targetId) {
+        const node = findNodeById(id);
+        const oldParent = findParentNode(id);
+        const newParent = targetId ? findNodeById(targetId) : null;
+        if (!node || id === targetId) return;
+        if (oldParent) oldParent.children = oldParent.children.filter(n => n.id !== id);
+        else fileSystem = fileSystem.filter(n => n.id !== id);
+        if (newParent && newParent.type === 'folder') { newParent.children.push(node); newParent.isOpen = true; }
+        else fileSystem.push(node);
+        renderExplorer();
+    }
+
+    function collapseAll(nodes = fileSystem) {
+        nodes.forEach(n => { if (n.type === 'folder') { n.isOpen = false; if (n.children) collapseAll(n.children); } });
+        renderExplorer();
+    }
+
+    function copyNode(id) {
+        const node = findNodeById(id);
+        if (!node) return;
+        const clone = JSON.parse(JSON.stringify(node));
+        const regen = (n) => { n.id = getUniqueId(); if (n.children) n.children.forEach(regen); };
+        regen(clone);
+        clipboard = { node: clone };
+        logToConsole('info', `Copied ${node.name}`);
+    }
+
+    function pasteNode(parentId) {
+        if (!clipboard) return;
+        const target = parentId ? findNodeById(parentId) : null;
+        const node = JSON.parse(JSON.stringify(clipboard.node));
+        const regen = (n) => { n.id = getUniqueId(); if (n.children) n.children.forEach(regen); };
+        regen(node);
+        if (target && target.type === 'folder') { target.children.push(node); target.isOpen = true; }
+        else fileSystem.push(node);
+        renderExplorer();
+    }
+
+    // Native FS
+    async function openFolder() {
+        try {
+            if (!window.showDirectoryPicker) return alert('Insecure context or unsupported browser.');
+            const handle = await window.showDirectoryPicker();
+            const root = { id: getUniqueId(), name: handle.name, type: 'folder', isOpen: true, handle, children: [] };
+            async function process(h, n) {
+                for await (const [name, entry] of h.entries()) {
+                    const c = { id: getUniqueId(), name, handle: entry };
+                    if (entry.kind === 'directory') { c.type = 'folder'; c.isOpen = false; c.children = []; await process(entry, c); }
+                    else { c.type = 'file'; const f = await entry.getFile(); c.content = await f.text(); c.language = getLanguageByExtension(name); }
+                    n.children.push(c);
+                }
+            }
+            await process(handle, root);
+            fileSystem = [root]; renderExplorer(); renderTabs();
+        } catch (e) { if (e.name !== 'AbortError') console.error(e); }
+    }
+
+    window.saveCurrentFile = async function() {
+        if (!activeFileId || !editor) return;
+        const node = findNodeById(activeFileId);
+        if (!node) return;
+        node.content = editor.getValue();
+        if (node.handle) {
             try {
-                const script = new Function(code);
-                script();
-                logToConsole('success', 'Execution finished successfully.');
-            } catch (err) {
-                logToConsole('error', `Error: ${err.message}`);
+                const w = await node.handle.createWritable();
+                await w.write(node.content); await w.close();
+            } catch (e) { logToConsole('error', `Save error: ${e.message}`); }
+        }
+    };
+
+    // Listeners
+    document.getElementById('new-file-btn').addEventListener('click', () => createNewItem('file'));
+    document.getElementById('new-folder-btn').addEventListener('click', () => createNewItem('folder'));
+    document.getElementById('collapse-all-btn').addEventListener('click', () => collapseAll());
+    document.getElementById('open-folder-btn').addEventListener('click', openFolder);
+    document.getElementById('save-btn').addEventListener('click', window.saveCurrentFile);
+    document.getElementById('run-btn').addEventListener('click', runCode);
+    document.getElementById('preview-btn').addEventListener('click', openLivePreview);
+
+    // Bottom Panel Tab Switching
+    document.querySelectorAll('.terminal-tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const targetId = tab.dataset.target;
+            document.querySelectorAll('.terminal-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+            document.getElementById(targetId).classList.add('active');
+            document.getElementById('terminal-container').classList.remove('collapsed');
+        });
+    });
+
+
+    document.getElementById('clear-console').addEventListener('click', () => {
+        consoleOutput.innerHTML = '';
+    });
+
+    document.getElementById('close-terminal').addEventListener('click', () => {
+        document.getElementById('terminal-container').classList.add('collapsed');
+        if (editor) setTimeout(() => editor.layout(), 300);
+    });
+
+    document.getElementById('sidebar-terminal-toggle').addEventListener('click', () => {
+        const container = document.getElementById('terminal-container');
+        container.classList.toggle('collapsed');
+        if (editor) setTimeout(() => editor.layout(), 300);
+    });
+
+    // Toggle Terminal Header
+    document.querySelector('.terminal-header').addEventListener('click', (e) => {
+        if (!e.target.closest('.terminal-actions') && !e.target.closest('.terminal-tab')) {
+            document.getElementById('terminal-container').classList.toggle('collapsed');
+            if (editor) setTimeout(() => editor.layout(), 300);
+        }
+    });
+
+    // Theme Toggle Logic
+    const themeCheckbox = document.getElementById('checkbox');
+    let currentTheme = localStorage.getItem('editor-theme') || 'dark';
+    
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        if (typeof monaco !== 'undefined' && monaco.editor) {
+            monaco.editor.setTheme(theme === 'dark' ? 'vs-dark' : 'vs');
+        }
+        if (themeCheckbox) {
+            themeCheckbox.checked = (theme === 'light');
+        }
+        localStorage.setItem('editor-theme', theme);
+    }
+
+    // Apply initial theme
+    applyTheme(currentTheme);
+
+    if (themeCheckbox) {
+        themeCheckbox.addEventListener('change', (e) => {
+            currentTheme = e.target.checked ? 'light' : 'dark';
+            applyTheme(currentTheme);
+        });
+    }
+
+    // Resize Logic
+    function initResizers() {
+        const sidebarResizer = document.getElementById('sidebar-resizer');
+        const terminalResizer = document.getElementById('terminal-resizer');
+        const sidebar = document.querySelector('.sidebar');
+        const terminal = document.getElementById('terminal-container');
+
+        sidebarResizer.addEventListener('mousedown', (e) => {
+            document.addEventListener('mousemove', resizeSidebar);
+            document.addEventListener('mouseup', stopResizeSidebar);
+            sidebarResizer.classList.add('active');
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+        });
+
+        function resizeSidebar(e) {
+            const sidebarRect = sidebar.getBoundingClientRect();
+            const newWidth = e.clientX - sidebarRect.left;
+            if (newWidth > 160 && newWidth < 600) {
+                document.documentElement.style.setProperty('--sidebar-width', `${newWidth}px`);
+                if (editor) editor.layout();
             }
-        } else if (filename.endsWith('.html')) {
-            openLivePreview();
-        } else {
-            logToConsole('warn', `Run is only supported for JavaScript and HTML files.`);
+        }
+
+        function stopResizeSidebar() {
+            document.removeEventListener('mousemove', resizeSidebar);
+            document.removeEventListener('mouseup', stopResizeSidebar);
+            sidebarResizer.classList.remove('active');
+            document.body.style.cursor = 'default';
+            document.body.style.userSelect = 'auto';
+            if (editor) editor.layout();
+        }
+
+        terminalResizer.addEventListener('mousedown', (e) => {
+            document.addEventListener('mousemove', resizeTerminal);
+            document.addEventListener('mouseup', stopResizeTerminal);
+            terminalResizer.classList.add('active');
+            document.body.style.cursor = 'row-resize';
+            document.body.style.userSelect = 'none';
+        });
+
+        function resizeTerminal(e) {
+            const newHeight = window.innerHeight - e.clientY - 25; 
+            if (newHeight > 35 && newHeight < 600) {
+                document.documentElement.style.setProperty('--terminal-height', `${newHeight}px`);
+                terminal.classList.remove('collapsed');
+                if (editor) editor.layout();
+            }
+        }
+
+        function stopResizeTerminal() {
+            document.removeEventListener('mousemove', resizeTerminal);
+            document.removeEventListener('mouseup', stopResizeTerminal);
+            terminalResizer.classList.remove('active');
+            document.body.style.cursor = 'default';
+            document.body.style.userSelect = 'auto';
+            if (editor) editor.layout();
         }
     }
 
-    // Live Preview Logic
+    initResizers();
+
+    // Context Menu
+    function showContextMenu(e, id) {
+        contextTargetId = id;
+        contextMenu.style.display = 'block';
+        contextMenu.style.left = `${e.pageX}px`;
+        contextMenu.style.top = `${e.pageY}px`;
+        const n = findNodeById(id);
+        document.getElementById('ctx-new-file').style.display = n?.type === 'folder' ? 'flex' : 'none';
+        document.getElementById('ctx-new-folder').style.display = n?.type === 'folder' ? 'flex' : 'none';
+    }
+    window.addEventListener('click', () => contextMenu.style.display = 'none');
+    document.getElementById('ctx-new-file').addEventListener('click', () => createNewItem('file', contextTargetId));
+    document.getElementById('ctx-new-folder').addEventListener('click', () => createNewItem('folder', contextTargetId));
+    document.getElementById('ctx-rename').addEventListener('click', () => renameNode(contextTargetId));
+    document.getElementById('ctx-copy').addEventListener('click', () => copyNode(contextTargetId));
+    document.getElementById('ctx-paste').addEventListener('click', () => pasteNode(contextTargetId));
+    document.getElementById('ctx-delete').addEventListener('click', () => deleteNode(contextTargetId));
+
+    // Execution
+    function runCode() {
+        const node = findNodeById(activeFileId);
+        if (!node) return;
+        
+        // Expand terminal and set height to 1/3 of screen
+        const terminal = document.getElementById('terminal-container');
+        const targetHeight = Math.floor(window.innerHeight / 3);
+        document.documentElement.style.setProperty('--terminal-height', `${targetHeight}px`);
+        terminal.classList.remove('collapsed');
+        if (editor) setTimeout(() => editor.layout(), 300);
+
+        if (node.language === 'javascript') {
+            try { 
+                new Function(editor.getValue())(); 
+            }
+            catch (e) { logToConsole('error', e.message); }
+        } else if (node.language === 'html') openLivePreview();
+    }
+
     function openLivePreview() {
-        if (previewWindow && !previewWindow.closed) {
-            previewWindow.focus();
-        } else {
-            previewWindow = window.open('', '_blank');
-        }
+        if (!previewWindow || previewWindow.closed) previewWindow = window.open('', '_blank');
         updatePreview();
     }
 
     function updatePreview() {
         if (!previewWindow || previewWindow.closed) return;
-
-        // Save current editor content to state first
-        if (activeFile && files[activeFile]) {
-            files[activeFile].content = editor.getValue();
-        }
-
-        const html = files['index.html'].content;
-        const css = files['style.css'].content;
-        const js = files['main.js'].content;
-
-        const combinedContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <style>${css}</style>
-            </head>
-            <body>
-                ${html}
-                <script>${js}<\/script>
-            </body>
-            </html>
-        `;
-
+        const find = (name) => {
+            const search = (nodes) => {
+                for (const n of nodes) { if (n.name === name) return n; if (n.children) { const r = search(n.children); if (r) return r; } }
+                return null;
+            };
+            return search(fileSystem);
+        };
+        const h = find('index.html')?.content || '';
+        const c = find('style.css')?.content || '';
+        const j = find('main.js')?.content || '';
         previewWindow.document.open();
-        previewWindow.document.write(combinedContent);
+        previewWindow.document.write(`<!DOCTYPE html><html><head><style>${c}</style></head><body>${h}<script>${j}<\/script></body></html>`);
         previewWindow.document.close();
-        
-        // Update title to indicate it's a live preview
-        previewWindow.document.title = "Live Preview | Infinity Editor";
     }
 
-    runBtn.addEventListener('click', runCode);
-    previewBtn.addEventListener('click', openLivePreview);
-
-    // Auto-update preview on content change
-    require(['vs/editor/editor.main'], function () {
-        // Wait for editor to be initialized
-        const checkEditor = setInterval(() => {
-            if (editor) {
-                clearInterval(checkEditor);
-                editor.onDidChangeModelContent(() => {
-                    if (previewWindow && !previewWindow.closed) {
-                        // Throttle/Debounce could be added here for performance
-                        updatePreview();
-                    }
-                });
-            }
-        }, 100);
-    });
-
-    // Terminal Controls
-    terminalHeader.addEventListener('click', (e) => {
-        if (e.target.closest('.terminal-actions')) return;
-        terminalContainer.classList.toggle('collapsed');
-    });
-
-    clearBtn.addEventListener('click', () => {
-        consoleOutput.innerHTML = '';
-    });
-
-    closeBtn.addEventListener('click', () => {
-        terminalContainer.classList.add('collapsed');
-    });
-
-    // Render Tabs Function
-    function renderTabs() {
-        tabsBar.innerHTML = '';
-        openFiles.forEach(filename => {
-            const tab = document.createElement('div');
-            tab.className = `tab ${filename === activeFile ? 'active' : ''}`;
-            
-            const iconClass = filename.endsWith('.js') ? 'fab fa-js-square' : 
-                             filename.endsWith('.css') ? 'fab fa-css3-alt' : 'fab fa-html5';
-            
-            tab.innerHTML = `
-                <i class="${iconClass}"></i>
-                <span>${filename}</span>
-                <i class="fas fa-times close-tab" data-filename="${filename}"></i>
-            `;
-            
-            tab.addEventListener('click', (e) => {
-                if (e.target.classList.contains('close-tab')) {
-                    closeFile(filename);
-                } else {
-                    switchFile(filename);
-                }
-            });
-            
-            tabsBar.appendChild(tab);
-        });
-
-        if (openFiles.length === 0) {
-            document.getElementById('monaco-editor-container').style.display = 'none';
-            // Optional: Show a placeholder div
-            if (!document.getElementById('no-file-placeholder')) {
-                const placeholder = document.createElement('div');
-                placeholder.id = 'no-file-placeholder';
-                placeholder.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); opacity: 0.5;">
-                        <i class="fas fa-code" style="font-size: 4rem; margin-bottom: 20px;"></i>
-                        <p>No file open. Select a file from the explorer to begin.</p>
-                    </div>
-                `;
-                placeholder.style.height = '100%';
-                document.querySelector('.editor-section').appendChild(placeholder);
-            }
-        } else {
-            document.getElementById('monaco-editor-container').style.display = 'block';
-            const placeholder = document.getElementById('no-file-placeholder');
-            if (placeholder) placeholder.remove();
-        }
-    }
-
-    // File Switching Logic
-    function switchFile(filename) {
-        if (activeFile && files[activeFile]) {
-            files[activeFile].content = editor.getValue();
-        }
-        
-        activeFile = filename;
-        
-        // Add to openFiles if not already there
-        if (!openFiles.includes(filename)) {
-            openFiles.push(filename);
-        }
-        
-        // Update UI
-        document.getElementById('active-filename').textContent = filename || 'No File';
-        
-        renderTabs();
-        renderExplorer();
-
-        // Update Explorer
-        document.querySelectorAll('.file-tree .file').forEach(fileItem => {
-            const itemName = fileItem.querySelector('span').textContent;
-            if (itemName === filename) {
-                fileItem.classList.add('active');
-            } else {
-                fileItem.classList.remove('active');
-            }
-        });
-
-        // Update Editor
-        if (filename && files[filename]) {
-            editor.setValue(files[filename].content);
-            const languageId = files[filename].language;
-            monaco.editor.setModelLanguage(editor.getModel(), languageId);
-            
-            // Update status bar language text
-            const statusLang = document.getElementById('status-language');
-            if (statusLang) {
-                statusLang.textContent = languageId === 'javascript' ? 'JavaScript' : 
-                                       languageId === 'html' ? 'HTML' : 
-                                       languageId === 'css' ? 'CSS' : languageId;
-            }
-        }
-    }
-
-    // Close File Logic
-    function closeFile(filename) {
-        openFiles = openFiles.filter(f => f !== filename);
-        
-        if (activeFile === filename) {
-            if (openFiles.length > 0) {
-                switchFile(openFiles[openFiles.length - 1]);
-            } else {
-                activeFile = null;
-                document.getElementById('active-filename').textContent = 'No File';
-                renderTabs();
-            }
-        } else {
-            renderTabs();
-        }
-    }
-
-    // Explorer switching
-    document.querySelectorAll('.file-tree .file').forEach(fileItem => {
-        fileItem.addEventListener('click', () => {
-            const filename = fileItem.querySelector('span').textContent;
-            switchFile(filename);
-        });
-    });
-
-    // Sidebar icons interactivity
-    const iconGroups = document.querySelectorAll('.icon-group:not(.bottom)');
-    iconGroups.forEach(group => {
-        group.addEventListener('click', () => {
-            iconGroups.forEach(g => g.classList.remove('active'));
-            group.classList.add('active');
+    document.querySelectorAll('.icon-group:not(.bottom)').forEach(g => {
+        g.addEventListener('click', () => {
+            document.querySelectorAll('.icon-group').forEach(x => x.classList.remove('active'));
+            g.classList.add('active');
         });
     });
 });
